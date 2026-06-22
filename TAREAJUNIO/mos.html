@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOSBOT Ultimate - Gestión de Datos</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-principal: #0a0a0c;
+            --bg-card: rgba(22, 22, 26, 0.85);
+            --bg-card-solid: #16161a;
+            --texto-blanco: #f1f5f9;
+            --texto-secundario: #94a3b8;
+            --excel-green: #107c41;
+            --excel-green-glow: rgba(16, 124, 65, 0.25);
+            --borde: rgba(255, 255, 255, 0.06);
+            --incorrecto: #ef4444;
+            --alerta: #f59e0b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', 'Segoe UI', sans-serif; }
+
+        body {
+            background-color: var(--bg-principal);
+            background-image: radial-gradient(circle at top right, rgba(16, 124, 65, 0.08), transparent 45%);
+            color: var(--texto-blanco);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* --- NAV BAR RESPONSIVO --- */
+        nav {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--borde);
+            border-radius: 16px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
+            gap: 15px;
+        }
+
+        .mosbot-logo-container {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: rgba(255, 255, 255, 0.01);
+            padding: 8px 18px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .mosbot-logo-container:hover {
+            background: rgba(16, 124, 65, 0.05);
+            border-color: rgba(16, 124, 65, 0.3);
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+        }
+
+        .logo-animado {
+            position: relative;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .escudo-tecnologico {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 35% 65% 37% 63% / 48% 44% 56% 52%;
+            background: #121214;
+            transition: all 0.5s ease;
+        }
+
+        .mosbot-logo-container:hover .escudo-tecnologico {
+            border-color: var(--excel-green);
+            border-radius: 50%;
+            transform: rotate(45deg);
+        }
+
+        .anillo-datos {
+            position: absolute;
+            width: 85%;
+            height: 85%;
+            border: 2px dashed rgba(16, 124, 65, 0.4);
+            border-radius: 50%;
+            animation: rotarAnillo 8s linear infinite;
+        }
+
+        .nucleo-ia {
+            position: relative;
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, #107c41, #1f9a55);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 12px rgba(16, 124, 65, 0.6);
+            animation: pulsoNucleo 2s infinite ease-in-out;
+            z-index: 2;
+        }
+
+        .nucleo-ia i { color: #f8fafc; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; }
+        .logo-texto { display: flex; flex-direction: column; }
+        .marca-principal { font-size: 1.3rem; font-weight: 800; letter-spacing: 1.5px; background: linear-gradient(135deg, #ffffff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; transition: all 0.3s; }
+        .mosbot-logo-container:hover .marca-principal { background: linear-gradient(135deg, #4ade80, #107c41); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .marca-sub { font-size: 0.6rem; font-weight: 600; color: #64748b; letter-spacing: 2px; margin-top: -2px; }
+
+        /* --- BOTÓN DE CERTIFICADO CON ANIMACIÓN DE SUPER BRILLO --- */
+        #btn-certificado-nav {
+            background: linear-gradient(135deg, #bf953f, #b38728);
+            color: #0d0d0d;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(179, 135, 40, 0.3);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            flex-shrink: 0;
+        }
+        #btn-certificado-nav:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(179, 135, 40, 0.5); }
+
+        /* Clase de súper brillo dorado que se activa al terminar */
+        .super-brillo-activo {
+            animation: brilloGlowFuerte 1.5s infinite ease-in-out !important;
+            border: 2px solid #fff !important;
+        }
+
+        /* --- DASHBOARD LAYOUT RESPONSIVO --- */
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 25px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .main-content {
+            background-color: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            padding: 30px;
+            border: 1px solid var(--borde);
+            display: flex;
+            flex-direction: column;
+            height: 650px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+
+        .inicio-pantalla {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            gap: 25px;
+            animation: fadeIn 0.6s ease;
+        }
+
+        .inicio-pantalla h2 { font-size: 1.8rem; font-weight: 700; }
+
+        .btn-iniciar {
+            background: linear-gradient(135deg, var(--excel-green), #1f9a55);
+            color: white;
+            border: none;
+            padding: 16px 45px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px var(--excel-green-glow);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .btn-iniciar:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(16, 124, 65, 0.5); }
+
+        /* --- CHAT AREA --- */
+        .chat-area { display: none; flex-direction: column; height: 100%; }
+        .chat-header { display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--borde); padding-bottom: 15px; margin-bottom: 20px; }
+        .meta-header { display: flex; justify-content: space-between; font-size: 0.95rem; color: var(--texto-secundario); font-weight: 500; }
+        .barra-total { background-color: rgba(255,255,255,0.05); height: 8px; border-radius: 4px; width: 100%; overflow: hidden;}
+        .barra-progreso { background: var(--excel-green); height: 100%; width: 0%; transition: width 0.4s ease, background-color 0.3s; }
+
+        .chat-mensajes { flex-grow: 1; overflow-y: auto; padding-right: 12px; display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px; }
+        .chat-mensajes::-webkit-scrollbar { width: 6px; }
+        .chat-mensajes::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,0.08); border-radius: 4px; }
+
+        .mensaje { max-width: 85%; padding: 14px 18px; border-radius: 18px; font-size: 0.95rem; line-height: 1.5; animation: slideIn 0.3s ease; }
+        .mensaje.bot { background-color: rgba(255, 255, 255, 0.03); align-self: flex-start; border-bottom-left-radius: 4px; border: 1px solid var(--borde); }
+        .mensaje.usuario { background: linear-gradient(135deg, var(--excel-green), #176c3a); align-self: flex-end; border-bottom-right-radius: 4px; }
+        .mensaje.feedback-correcto { background-color: rgba(16, 124, 65, 0.08); border: 1px solid rgba(16, 124, 65, 0.3); color: #4ade80; align-self: flex-start; }
+        .mensaje.feedback-incorrecto { background-color: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171; align-self: flex-start; }
+
+        .opciones-container { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        
+        .btn-opcion {
+            background-color: rgba(255,255,255,0.02);
+            border: 1px solid var(--borde);
+            color: var(--texto-blanco);
+            padding: 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .btn-opcion:hover { background-color: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.15); transform: translateY(-4px); }
+
+        /* --- SIDEBAR --- */
+        .sidebar { display: flex; flex-direction: column; gap: 20px; }
+        .panel-box { background-color: var(--bg-card); border-radius: 20px; padding: 22px; border: 1px solid var(--borde); box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+        .panel-box h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; color: var(--texto-secundario); }
+        .indicador-meta { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+        .indicador-meta:last-child { border-bottom: none; }
+        .indicador-meta span { font-size: 0.9rem; color: var(--texto-secundario); }
+        .indicador-meta strong { font-size: 1.1rem; font-weight: 600; }
+
+        .insignias-contenedor { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; }
+        .insignia-badge { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 0.65rem; color: #475569; filter: grayscale(1); opacity: 0.35; transition: all 0.4s ease; }
+        .insignia-badge.unlocked { filter: grayscale(0); opacity: 1; color: #fcf6ba; font-weight: 600; }
+        .insignia-badge i { font-size: 1.6rem; background: linear-gradient(135deg, #bf953f, #b38728); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .ranking-lista { display: flex; flex-direction: column; gap: 8px; max-height: 150px; overflow-y: auto; padding-right: 4px; }
+        .ranking-lista::-webkit-scrollbar { width: 4px; }
+        .ranking-lista::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,0.05); border-radius: 2px; }
+        .ranking-fila { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: rgba(255,255,255,0.02); border-radius: 8px; font-size: 0.85rem; border: 1px solid transparent; }
+        .ranking-fila.current-player { border-color: rgba(191, 149, 63, 0.25); background: rgba(191, 149, 63, 0.04); }
+
+        /* --- MODAL CERTIFICADO --- */
+        .modal-certificado {
+            display: none; 
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(5, 5, 6, 0.96); 
+            backdrop-filter: blur(16px);
+            z-index: 10000;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .certificado-wrapper {
+            width: 100%;
+            max-width: 850px;
+            margin: 20px auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .modal-control-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 12px 25px;
+            border-radius: 16px;
+            border: 1px solid var(--borde);
+            gap: 10px;
+        }
+
+        .btn-cerrar-x {
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+            color: white;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+            transition: all 0.3s ease;
+        }
+        .btn-cerrar-x:hover { transform: translateY(-3px); box-shadow: 0 6px 18px rgba(239, 68, 68, 0.5); }
+
+        .btn-descargar-pdf {
+            background: linear-gradient(135deg, #bf953f, #b38728);
+            color: #0d0d0d;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 30px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(179, 135, 40, 0.3);
+            transition: all 0.3s ease;
+        }
+        .btn-descargar-pdf:hover { transform: translateY(-3px); box-shadow: 0 6px 18px rgba(191, 149, 63, 0.5); }
+
+        .certificado-hoja {
+            background-color: #0d0e12; 
+            color: #f8fafc;
+            width: 100%; 
+            padding: 40px 20px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 30px 70px rgba(0,0,0,0.8);
+            border-radius: 4px;
+            overflow: hidden;
+            border: 10px solid transparent;
+            border-image: linear-gradient(135deg, #bf953f 0%, #fcf6ba 25%, #b38728 50%, #fcf6ba 75%, #bf953f 100%) 1;
+        }
+
+        .certificado-hoja::before {
+            content: "";
+            position: absolute;
+            top: 15px; left: 15px; right: 15px; bottom: 15px;
+            border: 1px solid rgba(191, 149, 63, 0.2);
+            pointer-events: none;
+        }
+
+        .logo-certificado-educativo {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .badge-logo {
+            width: 55px; height: 55px;
+            background: linear-gradient(135deg, #bf953f, #b38728);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 20px rgba(191, 149, 63, 0.4);
+            color: #0d0e12; font-size: 1.6rem;
+        }
+        .insignia-escolar { text-align: left; }
+        .insignia-escolar h4 { 
+            font-size: 1rem; 
+            font-weight: 800; 
+            background: linear-gradient(135deg, #bf953f 0%, #fcf6ba 50%, #b38728 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px; 
+        }
+        .insignia-escolar p { font-size: 0.65rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; }
+
+        .certificado-hoja h1 { 
+            font-family: 'Georgia', serif; 
+            font-size: 2.2rem; 
+            font-weight: 400; 
+            letter-spacing: 3px; 
+            margin-bottom: 10px; 
+            background: linear-gradient(135deg, #bf953f 0%, #fcf6ba 30%, #b38728 70%, #fcf6ba 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .certificado-hoja h2 { 
+            font-size: 2rem; 
+            margin: 12px 0; 
+            font-weight: 700; 
+            display: inline-block; 
+            padding: 0 30px 6px 30px; 
+            color: #ffffff;
+            border-bottom: 2px solid rgba(191, 149, 63, 0.4);
+        }
+        
+        .certificado-hoja p { font-size: 0.95rem; color: #cbd5e1; margin: 5px 0; font-weight: 300; }
+        
+        .info-tecnica-bloque {
+            margin: 20px auto 0 auto;
+            max-width: 680px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(191, 149, 63, 0.25);
+            border-radius: 12px;
+            padding: 14px 20px;
+            text-align: left;
+        }
+        .info-tecnica-bloque hdf { 
+            display: block; 
+            font-size: 0.75rem; 
+            font-weight: 800; 
+            color: #fcf6ba; 
+            text-transform: uppercase; 
+            margin-bottom: 8px; 
+            letter-spacing: 1.5px; 
+        }
+        .grid-tecnico { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .item-tecnico { font-size: 0.75rem; color: #cbd5e1; display: flex; align-items: center; gap: 8px; line-height: 1.3; }
+        .item-tecnico i { color: #bf953f; font-size: 0.8rem; }
+
+        .master-title { 
+            font-size: 1.6rem; 
+            font-weight: 900; 
+            margin-top: 20px; 
+            letter-spacing: 4px; 
+            background: linear-gradient(135deg, #bf953f 0%, #fcf6ba 50%, #b38728 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .certificado-footer { display: flex; justify-content: space-around; margin-top: 35px; position: relative; gap: 20px; }
+        .firma-box { border-top: 1px solid rgba(191, 149, 63, 0.4); width: 200px; padding-top: 8px; font-size: 0.75rem; color: #94a3b8; }
+        .firma-box p { font-weight: 700; font-size: 0.8rem; color: #f8fafc; margin-bottom: 2px; }
+
+        .sello-seguridad-inventado {
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.6rem;
+            color: rgba(191, 149, 63, 0.4);
+            letter-spacing: 1px;
+            font-family: monospace;
+            width: 100%;
+        }
+
+        /* --- MEDIAS QUERIES AVANZADAS (RESPONSIVE COMPLETO) --- */
+        
+        /* Tablets y Pantallas Medianas */
+        @media (max-width: 992px) {
+            .dashboard-container {
+                grid-template-columns: 1fr; /* Apilar en una sola columna */
+            }
+            .main-content {
+                height: 580px;
+            }
+        }
+
+        /* Celulares y Dispositivos de Bolsillo */
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            
+            nav {
+                flex-direction: column;
+                text-align: center;
+                padding: 15px;
+            }
+            .mosbot-logo-container { width: 100%; justify-content: center; }
+            #btn-certificado-nav { width: 100%; justify-content: center; }
+
+            .main-content {
+                padding: 15px;
+                height: 520px;
+            }
+            .inicio-pantalla h2 { font-size: 1.4rem; }
+            .mensaje { max-width: 95%; font-size: 0.88rem; }
+            .opciones-container { grid-template-columns: 1fr; gap: 8px; }
+            .btn-opcion { padding: 10px; font-size: 0.85rem; }
+
+            .grid-tecnico { grid-template-columns: 1fr; }
+            .certificado-footer { flex-direction: column; align-items: center; gap: 25px; }
+            .sello-seguridad-inventado { bottom: -10px; }
+            .certificado-hoja h1 { font-size: 1.7rem; }
+            .certificado-hoja h2 { font-size: 1.4rem; }
+        }
+
+        /* --- ANIMACIONES --- */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes rotarAnillo { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes pulsoNucleo {
+            0% { transform: scale(1); box-shadow: 0 0 12px rgba(16, 124, 65, 0.6); }
+            50% { transform: scale(1.05); box-shadow: 0 0 18px rgba(16, 124, 65, 0.8); }
+            100% { transform: scale(1); box-shadow: 0 0 12px rgba(16, 124, 65, 0.6); }
+        }
+        /* Animación premium de destello y brillo dorado profundo */
+        @keyframes brilloGlowFuerte {
+            0% { box-shadow: 0 0 5px #bf953f, 0 0 10px #bf953f; transform: scale(1); }
+            50% { box-shadow: 0 0 25px #fcf6ba, 0 0 35px #b38728; transform: scale(1.04); }
+            100% { box-shadow: 0 0 5px #bf953f, 0 0 10px #bf953f; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="mosbot-logo-container">
+            <div class="logo-animado">
+                <div class="escudo-tecnologico"></div>
+                <div class="anillo-datos"></div>
+                <div class="nucleo-ia"><i class="fa-solid fa-database"></i></div>
+            </div>
+            <div class="logo-texto">
+                <span class="marca-principal">MOSBOT</span>
+                <span class="marca-sub">FUNDAMENTOS Y GESTIÓN DE DATOS | EXCEL</span>
+            </div>
+        </div>
+        <button id="btn-certificado-nav" onclick="abrirCertificado()"><i class="fa-solid fa-medal"></i> Ver Certificado</button>
+    </nav>
+
+    <div class="dashboard-container">
+        <main class="main-content">
+            <div class="inicio-pantalla" id="pantalla-inicio">
+                <div style="background: rgba(16, 124, 65, 0.1); padding: 25px; border-radius: 50%; border: 1px solid rgba(16, 124, 65, 0.2);">
+                    <i class="fa-solid fa-table-cells" style="font-size: 3.5rem; color: var(--excel-green);"></i>
+                </div>
+                <h2>Módulo Especializado: Gestión de Datos</h2>
+                <p style="color: var(--texto-secundario); max-width: 500px; font-size: 0.95rem; line-height: 1.6;">
+                    Demuestra tu dominio en bases de datos orientadas a Excel. Resuelve desafíos de ordenamiento, filtros, funciones lógicas, búsquedas y tablas dinámicas.
+                </p>
+                <button class="btn-iniciar" onclick="comenzarTrivia()">Iniciar Evaluación de Datos</button>
+            </div>
+
+            <div class="chat-area" id="pantalla-chat">
+                <div class="chat-header">
+                    <div class="meta-header">
+                        <span id="num-pregunta" style="font-weight: 600;">Misión: 1 de 20</span>
+                        <span id="txt-pendientes">Pendientes: 19</span>
+                    </div>
+                    <div class="barra-total"><div class="barra-progreso" id="progreso-barra"></div></div>
+                </div>
+                <div class="chat-mensajes" id="historial-chat"></div>
+                <div class="opciones-container" id="contenedor-opciones"></div>
+            </div>
+        </main>
+
+        <aside class="sidebar">
+            <div class="panel-box">
+                <h2><i class="fa-solid fa-id-card"></i> Expediente Digital</h2>
+                <div class="indicador-meta"><span>Estudiante:</span><strong id="nombre-perfil" style="color: #38bdf8;">Invitado</strong></div>
+                <div class="indicador-meta"><span>Puntos XP:</span><strong id="txt-xp" style="color: #4ade80;">0 XP</strong></div>
+                <div class="indicador-meta"><span>Rango Actual:</span><strong id="txt-rango" style="color: var(--alerta);">Practicante MOS</strong></div>
+            </div>
+            
+            <div class="panel-box">
+                <h2><i class="fa-solid fa-award"></i> Insignias Obtenidas</h2>
+                <div class="insignias-contenedor">
+                    <div class="insignia-badge" id="badge-eb"><i class="fa-solid fa-filter"></i><br>Filtros Básicos</div>
+                    <div class="insignia-badge" id="badge-ei"><i class="fa-solid fa-layer-group"></i><br>Estructuras</div>
+                    <div class="insignia-badge" id="badge-we"><i class="fa-solid fa-magnifying-glass-chart"></i><br>Búsqueda Avan.</div>
+                    <div class="insignia-badge" id="badge-om"><i class="fa-solid fa-chart-pie"></i><br>Data Master</div>
+                </div>
+            </div>
+
+            <div class="panel-box">
+                <h2><i class="fa-solid fa-users"></i> Panel de Visita & Leaderboard</h2>
+                <div class="indicador-meta"><span>Total Evaluados:</span><strong id="visitas-totales">0</strong></div>
+                <div class="indicador-meta"><span>Último Intento:</span><strong id="visitas-fecha" style="font-size: 0.78rem; color: var(--texto-secundario);">--/--/----</strong></div>
+                <div style="margin-top: 10px; margin-bottom: 5px; font-size: 0.8rem; font-weight: bold; color: var(--texto-secundario);">Tabla de Posiciones:</div>
+                <div class="ranking-lista" id="contenedor-ranking"></div>
+            </div>
+        </aside>
+    </div>
+
+    <div class="modal-certificado" id="modal-cert">
+        <div class="certificado-wrapper">
+            <div class="modal-control-bar">
+                <button class="btn-descargar-pdf" onclick="descargarPDF()"><i class="fa-solid fa-file-pdf"></i> Guardar como PDF</button>
+                <button class="btn-cerrar-x" onclick="cerrarCertificado()"><i class="fa-solid fa-xmark"></i> Cerrar Vista</button>
+            </div>
+            
+            <div class="certificado-hoja" id="area-certificado-pdf">
+                <div class="logo-certificado-educativo">
+                    <div class="badge-logo"><i class="fa-solid fa-crown"></i></div>
+                    <div class="insignia-escolar">
+                        <h4>SISTEMA DE CONTROL ACADÉMICO</h4>
+                        <p>Excelencia en Inteligencia de Software & Sistemas</p>
+                    </div>
+                </div>
+
+                <h1>Certificado de Honor</h1>
+                <h2 id="cert-nombre-alumno">--</h2>
+                <p>Ha completado con éxito, honores y una calificación sobresaliente las misiones de nivel profesional en</p>
+                <p style="font-weight: 800; color: #fcf6ba; font-size: 1.2rem; letter-spacing: 0.5px; text-transform: uppercase; margin: 5px 0;">Fundamentos y Gestión de Datos en Excel</p>
+                
+                <p style="margin-top: 8px;">Acreditando jerárquicamente el rango institucional de:</p>
+                <div class="master-title" id="cert-rango-alumno">DATA MASTER</div>
+                
+                <div class="info-tecnica-bloque">
+                    <hdf>Competencias de Alto Rendimiento Validadas</hdf>
+                    <div class="grid-tecnico">
+                        <div class="item-tecnico"><i class="fa-solid fa-gem"></i> Fórmulas analíticas avanzadas de extracción (BUSCARV, BUSCARX)</div>
+                        <div class="item-tecnico"><i class="fa-solid fa-gem"></i> Modelado lógico y condicional de celdas (SI, CONTAR.SI, SUMAR.SI)</div>
+                        <div class="item-tecnico"><i class="fa-solid fa-gem"></i> Herramientas de ordenamiento multidimensional y segmentación de datos</div>
+                        <div class="item-tecnico"><i class="fa-solid fa-gem"></i> Arquitectura y tabulación interactiva mediante tablas dinámicas avanzadas</div>
+                    </div>
+                </div>
+
+                <p style="margin-top: 25px; font-size: 0.85rem; color: #94a3b8;" id="cert-fecha">Fecha de Emisión: --</p>
+                
+                <div class="certificado-footer">
+                    <div class="firma-box">
+                        <p>MOSBOT Data Core</p>
+                        <span>Acreditación Global de Sistemas</span>
+                    </div>
+                    <div class="firma-box">
+                        <p>Microsoft Office Specialist</p>
+                        <span>Sello de Competencias Digitales</span>
+                    </div>
+                    <div class="sello-seguridad-inventado">
+                        VERIFICACIÓN DIGITAL ID: EXCEL-DATA-ULTIMATE-2026
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const bancoPreguntas = [
+            { q: "¿Qué nombre recibe el conjunto de filas organizadas de manera uniforme donde cada columna representa un campo específico en Excel?", o: ["Gráfico de barras", "Tabla o Base de Datos", "Rango discontinuo", "Hoja de macros"], a: 1 },
+            { q: "¿Cuál es la función idónea para consolidar la suma de valores pertenecientes a un rango que cumplen un criterio exacto?", o: ["SUMA", "SUMAR.SI", "CONTAR.SI", "DSUMA"], a: 1 },
+            { q: "¿Qué función se utiliza para encontrar un valor específico en la primera columna de una matriz y devolver el dato de otra celda en la misma fila?", o: ["BUSCARH", "COINCIDIR", "BUSCARV", "INDICE"], a: 2 },
+            { q: "Si deseas ordenar los registros de clientes de mayor a menor según sus compras acumuladas, ¿qué tipo de ordenamiento aplicas?", o: ["Orden Ascendente (A-Z)", "Orden Descendente (Z-A)", "Filtro Avanzado", "Validación"], a: 1 },
+            { q: "¿Qué herramienta te permite ocultar temporalmente registros de una base de datos que no cumplen con ciertas características específicas?", o: ["Estilos de celda", "Validación de datos", "Filtros automáticos", "Formato Condicional"], a: 2 },
+            { q: "¿Qué función cuenta el número de celdas no vacías en un rango, permitiéndote saber cuántos registros de texto o números posees?", o: ["CONTAR", "CONTARA", "CONTAR.SI", "PROMEDIO"], a: 1 },
+            { q: "¿Qué विशेषता de Excel impide que un usuario digite un número de teléfono erróneo o texto en una celda configurada exclusivamente para sueldos?", o: ["Formato condicional", "Validación de Datos", "Ordenar datos", "Proteger Hoja"], a: 1 },
+            { q: "¿Qué potente objeto interactivo se utiliza para resumir, analizar, explorar y segmentar grandes masas de datos estructurados en minutos?", o: ["Gráfico de líneas", "Tabla Dinámica", "Filtro básico", "Segmentación de texto"], a: 1 },
+            { q: "¿Cuál de las siguientes funciones te permite verificar si se cumplen múltiples condiciones de forma obligatoria antes de ejecutar un proceso?", o: ["Función O", "Función SI", "Función Y", "Función SI.ERROR"], a: 2 },
+            { q: "Para eliminar de forma masiva los registros duplicados exactos dentro de un listado de inventario, ¿qué comando directo usas?", o: ["Borrar Todo", "Quitar Duplicados", "Filtro Rápido", "Validar Lista"], a: 1 },
+            { q: "¿Qué función moderna reemplaza a BUSCARV permitiendo búsquedas exactas hacia la izquierda o derecha sin importar el orden de las columnas?", o: ["BUSCAR", "BUSCARX", "BUSCARH", "SI.CONJUNTO"], a: 1 },
+            { q: "¿Qué función se utiliza para contar celdas que contienen números únicamente dentro de una columna de tu base de datos?", o: ["CONTAR", "CONTARA", "CONTAR.BLANCO", "SUMA"], a: 0 },
+            { q: "¿Qué herramienta visual de Excel cambia el color de fondo de las celdas automáticamente si un valor de inventario cae por debajo del mínimo?", o: ["Estilo de Tabla", "Formato Condicional", "Filtro Avanzado", "Validación"], a: 1 },
+            { q: "¿Qué función lógica te permite capturar y manejar un mensaje personalizado cuando una fórmula de búsqueda de datos falla y devuelve #N/A o #¡VALOR!?", o: ["SI", "Y", "SI.ERROR", "O"], a: 2 },
+            { q: "Si deseas realizar una búsqueda avanzada en tu base de datos que combine criterios complejos con operadores lógicos o copiar datos a otro lugar, utilizas:", o: ["Filtro Avanzado", "Filtro Automático", "Ordenar de A a Z", "Validación por Lista"], a: 0 },
+            { q: "¿Qué componente de una tabla dinámica te permite dividir visualmente los datos mediante botones flotantes interactivos de un solo clic?", o: ["Campos de fila", "Segmentación de datos", "Gráfico estático", "Totales generales"], a: 1 },
+            { q: "¿Qué función devuelve la posición relativa de un elemento en un rango de celdas que coincide con un valor especificado en un orden determinado?", o: ["INDICE", "BUSCARV", "COINCIDIR", "BUSCARX"], a: 2 },
+            { q: "¿Qué función te permite extraer un dato exacto de una intersección de fila y columna dentro de una matriz o tabla de gestión?", o: ["INDICE", "COINCIDIR", "BUSCARV", "DESREF"], a: 0 },
+            { q: "Al importar un archivo de texto (.txt o .csv) separado por comas hacia Excel, ¿qué comando procesa las cadenas en columnas individuales?", o: ["Quitar duplicados", "Texto en columnas", "Consolidar", "Validación"], a: 1 },
+            { q: "¿Qué función de base de datos calcula el valor máximo encontrado en una columna que cumple con las condiciones de un rango de criterios?", o: ["MAX", "BDMAX", "SUMAR.SI.CONJUNTO", "CONTAR.SI"], a: 1 }
+        ];
+
+        let preguntaActual = 0;
+        let aciertos = 0;
+        let xpAcumulado = 0;
+        let nombreEstudiante = "";
+
+        window.onload = function() {
+            refrescarPanelVisitas();
+        };
+
+        function comenzarTrivia() {
+            let ingreso = prompt("Por favor, ingrese su nombre completo para registro de credenciales:", "Kathy");
+            nombreEstudiante = (ingreso && ingreso.trim() !== "") ? ingreso : "Analista de Datos";
+            document.getElementById("nombre-perfil").innerText = nombreEstudiante;
+            document.getElementById("pantalla-inicio").style.display = "none";
+            document.getElementById("pantalla-chat").style.display = "flex";
+            cargarPregunta();
+        }
+
+        function cargarPregunta() {
+            if (preguntaActual >= bancoPreguntas.length) {
+                evaluarResultadoFinal();
+                return;
+            }
+            
+            document.getElementById("num-pregunta").innerText = `Misión: ${preguntaActual + 1} de 20`;
+            document.getElementById("txt-pendientes").innerText = `Pendientes: ${bancoPreguntas.length - (preguntaActual + 1)}`;
+            
+            let progresoPorcentaje = (preguntaActual / bancoPreguntas.length) * 100;
+            let barra = document.getElementById("progreso-barra");
+            barra.style.width = progresoPorcentaje + "%";
+
+            let data = bancoPreguntas[preguntaActual];
+            let chat = document.getElementById("historial-chat");
+            let msgBot = document.createElement("div");
+            msgBot.className = "mensaje bot";
+            msgBot.innerHTML = `<strong>MOSBOT Core:</strong><br>${data.q}`;
+            chat.appendChild(msgBot);
+            chat.scrollTop = chat.scrollHeight;
+
+            let opcionesDiv = document.getElementById("contenedor-opciones");
+            opcionesDiv.innerHTML = "";
+            data.o.forEach((opcion, index) => {
+                let btn = document.createElement("button");
+                btn.className = "btn-opcion";
+                btn.innerText = opcion;
+                btn.onclick = () => procesarRespuesta(index, btn.innerText);
+                opcionesDiv.appendChild(btn);
+            });
+        }
+
+        function procesarRespuesta(indexSeleccionado, textoSeleccionado) {
+            let data = bancoPreguntas[preguntaActual];
+            let chat = document.getElementById("historial-chat");
+            let botones = document.getElementsByClassName("btn-opcion");
+            for(let b of botones) { b.disabled = true; }
+
+            let msgUser = document.createElement("div");
+            msgUser.className = "mensaje usuario";
+            msgUser.innerText = textoSeleccionado;
+            chat.appendChild(msgUser);
+
+            let msgFeedback = document.createElement("div");
+            if (indexSeleccionado === data.a) {
+                msgFeedback.className = "mensaje feedback-correcto";
+                msgFeedback.innerHTML = `<strong>Análisis correcto.</strong><br>+100 XP añadidos al expediente.`;
+                xpAcumulado += 100;
+                aciertos++;
+            } else {
+                msgFeedback.className = "mensaje feedback-incorrecto";
+                msgFeedback.innerHTML = `<strong>Error de validación.</strong><br>La respuesta correcta es: <em>${data.o[data.a]}</em>`;
+            }
+            chat.appendChild(msgFeedback);
+            chat.scrollTop = chat.scrollHeight;
+
+            actualizarGamificacion();
+            preguntaActual++;
+            
+            setTimeout(cargarPregunta, 1500);
+        }
+
+        function actualizarGamificacion() {
+            document.getElementById("txt-xp").innerText = `${xpAcumulado} XP`;
+            
+            let rango = "Practicante MOS";
+            if (xpAcumulado >= 2000) { rango = "Data Master"; }
+            else if (xpAcumulado >= 1500) { rango = "MOS Expert"; }
+            else if (xpAcumulado >= 1000) { rango = "Especialista Office"; }
+            else if (xpAcumulado >= 500) { rango = "Auxiliar Office"; }
+            
+            document.getElementById("txt-rango").innerText = rango;
+
+            if (preguntaActual >= 5)  document.getElementById("badge-eb").classList.add("unlocked");
+            if (preguntaActual >= 10) document.getElementById("badge-ei").classList.add("unlocked");
+            if (preguntaActual >= 15) document.getElementById("badge-we").classList.add("unlocked");
+            if (xpAcumulado >= 1800)  document.getElementById("badge-om").classList.add("unlocked");
+        }
+
+        function evaluarResultadoFinal() {
+            document.getElementById("progreso-barra").style.width = "100%";
+            document.getElementById("txt-pendientes").innerText = "Pendientes: 0";
+            
+            let chat = document.getElementById("historial-chat");
+            document.getElementById("contenedor-opciones").innerHTML = "";
+            
+            guardarIntentoEnHistorial();
+
+            let rangoFinal = document.getElementById("txt-rango").innerText;
+            
+            // Mensaje indicándole al usuario que el botón superior está listo
+            let msgFinal = document.createElement("div");
+            msgFinal.className = "mensaje bot";
+            msgFinal.innerHTML = `<strong>¡Misiones Completadas, ${nombreEstudiante}!</strong><br>Has acumulado exitosamente un total de <strong>${xpAcumulado} XP</strong> logrando el rango de <strong>${rangoFinal}</strong>.<br><br>✨ <strong>¡TU RECOMPENSA ESTÁ LISTA!</strong> Haz clic sobre el botón dorado que está brillando en la barra de navegación superior para desplegar tu Certificado de Honor.`;
+            chat.appendChild(msgFinal);
+            chat.scrollTop = chat.scrollHeight;
+
+            // Mostrar el botón y activarle la clase de súper animación brillante
+            let btnCert = document.getElementById("btn-certificado-nav");
+            btnCert.style.display = "flex";
+            btnCert.classList.add("super-brillo-activo");
+        }
+
+        function guardarIntentoEnHistorial() {
+            let datosViejos = localStorage.getItem("mos_ranking_data");
+            let lista = datosViejos ? JSON.parse(datosViejos) : [];
+            
+            let hoy = new Date();
+            let fechaTexto = hoy.getDate() + "/" + (hoy.getMonth() + 1) + "/" + hoy.getFullYear();
+
+            lista.push({
+                nombre: nombreEstudiante,
+                xp: xpAcumulado,
+                fecha: fechaTexto
+            });
+
+            lista.sort((a, b) => b.xp - a.xp);
+            localStorage.setItem("mos_ranking_data", JSON.stringify(lista));
+            
+            refrescarPanelVisitas();
+        }
+
+        function refrescarPanelVisitas() {
+            let datosViejos = localStorage.getItem("mos_ranking_data");
+            let lista = datosViejos ? JSON.parse(datosViejos) : [];
+            
+            document.getElementById("visitas-totales").innerText = lista.length;
+            let contenedor = document.getElementById("contenedor-ranking");
+            contenedor.innerHTML = "";
+
+            if (lista.length > 0) {
+                document.getElementById("visitas-fecha").innerText = lista[0].fecha;
+            }
+
+            lista.forEach((item, index) => {
+                let div = document.createElement("div");
+                div.className = "ranking-fila" + (item.nombre === nombreEstudiante ? " current-player" : "");
+                div.innerHTML = `<span><strong>#${index + 1}</strong> ${item.nombre}</span><strong>${item.xp} XP</strong>`;
+                contenedor.appendChild(div);
+            });
+        }
+
+        function abrirCertificado() {
+            document.getElementById("cert-nombre-alumno").innerText = nombreEstudiante;
+            document.getElementById("cert-rango-alumno").innerText = document.getElementById("txt-rango").innerText;
+            let hoy = new Date();
+            document.getElementById("cert-fecha").innerText = "Fecha de Emisión: " + hoy.getDate() + "/" + (hoy.getMonth() + 1) + "/" + hoy.getFullYear();
+            document.getElementById("modal-cert").style.display = "flex";
+        }
+
+        function cerrarCertificado() {
+            document.getElementById("modal-cert").style.display = "none";
+        }
+
+        function descargarPDF() {
+            const elemento = document.getElementById('area-certificado-pdf');
+            const opciones = {
+                margin:       10,
+                filename:     `Certificado_Data_${nombreEstudiante.replace(/\s+/g, '_')}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#0d0e12' },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            };
+            html2pdf().set(opciones).from(elemento).save();
+        }
+    </script>
+</body>
+</html>
